@@ -249,7 +249,7 @@ int main()
                             sleep(2);
                         }
 
-                        if ((strcmp(th_cmd, "E") == 1) || (strcmp(th_cmd, "e") == 0) || (strcmp(th_cmd, "3") == 0)) {
+                        if ((strcmp(th_cmd, "E") == 0) || (strcmp(th_cmd, "e") == 0) || (strcmp(th_cmd, "3") == 0)) {
                             cout << "Exit three-way speaker design..." << endl;
                             sleep(2);
                             strcpy(th_cmd, "E\n");

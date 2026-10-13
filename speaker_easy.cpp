@@ -600,16 +600,17 @@ void closed_box_design(Speaker*& drvr, Cabinet*& cptr)
 
                 Qtc = drvr->Qts * sqrt((drvr->Vas/drvr->Vbs) + 1.0);
 
-                v1 = pow(Qtc, 2);
-                v2 = pow(v1, 2);
-                v3 = 1 - 2 * v1 + sqrt(1 + 4 * v2);
-                drvr->f3_seal = drvr->Fs * sqrt(v1/v3);
+                // Revise calculation for f3_sealed
+                //v1 = pow(Qtc, 2);
+                //v2 = pow(v1, 2);
+                //v3 = 1 - 2 * v1 + sqrt(1 + 4 * v2);
+                //drvr->f3_seal = drvr->Fs * sqrt(v1/v3);
 
+                v1 = pow(A1, 2);
+                v2 = A1 + sqrt(v1 + 4);
+                v3 = v2/2;
+                drvr->f3_seal = drvr->Fs * sqrt(v3);
                 drvr->Vab = drvr->Vbs * gamma;
-
-                drvr->Fc = ptr->Fs * sqrt(1 + drvr->Vas/drvr->Vbs);
-
-                drvr->f3_seal = drvr->Fc * sqrt((1/pow(Qtc, 2)) - 1);
 
                 drvr->Vol_gross = drvr->Vbs + drvr->Vd;
 
@@ -642,19 +643,22 @@ void closed_box_design(Speaker*& drvr, Cabinet*& cptr)
                 if (A1 >= 0) {
                     peak = 0;
                 } else {
-                    peak = 10 * log(4/(4 - pow(A1, 2)));
+                    peak = 10 * log10(4/(4 - pow(A1, 2)));
                 }
 
-                v1 = pow(Qtc, 2);
-                v2 = pow(v1, 2);
-                v3 = 1 - 2 * v1 + sqrt(1 + 4 * v2);
-                drvr->f3_seal = drvr->Fs * sqrt(v1/v3);
+                // Revise calculation for f3_sealed
+                //v1 = pow(Qtc, 2);
+                //v2 = pow(v1, 2);
+                //v3 = 1 - 2 * v1 + sqrt(1 + 4 * v2);
+                //drvr->f3_seal = drvr->Fs * sqrt(v1/v3);
 
+                v1 = pow(A1, 2);
+                v2 = A1 + sqrt(v1 + 4);
+                v3 = v2/2;
+                drvr->f3_seal = drvr->Fs * sqrt(v3);
                 drvr->Vab = drvr->Vbs * gamma;
 
                 drvr->Fc = ptr->Fs * sqrt(1 + drvr->Vas/drvr->Vbs);
-
-                drvr->f3_seal = drvr->Fc * sqrt((1/pow(Qtc, 2)) - 1);
 
                 drvr->Vol_gross = drvr->Vbs + drvr->Vd;
 
@@ -685,22 +689,26 @@ void closed_box_design(Speaker*& drvr, Cabinet*& cptr)
                 if (A1 >= 0) {
                     peak = 0;
                 } else {
-                    peak = 10 * log(4/(4 - pow(A1, 2)));
+                    peak = 10 * log10(4/(4 - pow(A1, 2)));
                 }
 
                 v4 = Qtc/drvr->Qts;
                 drvr->Vbs = drvr->Vas/(pow(v4, 2) - 1.0);
 
-                v1 = pow(Qtc, 2);
-                v2 = pow(v1, 2);
-                v3 = 1 - 2 * v1 + sqrt(1 + 4 * v2);
-                drvr->f3_seal = drvr->Fs * sqrt(v1/v3);
+                // Revise calculation for f3_sealed
+                //v1 = pow(Qtc, 2);
+                //v2 = pow(v1, 2);
+                //v3 = 1 - 2 * v1 + sqrt(1 + 4 * v2);
+                //drvr->f3_seal = drvr->Fs * sqrt(v1/v3);
+
+                v1 = pow(A1, 2);
+                v2 = A1 + sqrt(v1 + 4);
+                v3 = v2/2;
+                drvr->f3_seal = drvr->Fs * sqrt(v3);
 
                 drvr->Vab = drvr->Vbs * gamma;
 
                 drvr->Fc = ptr->Fs * sqrt(1 + drvr->Vas/drvr->Vbs);
-
-                drvr->f3_seal = drvr->Fc * sqrt((1/pow(Qtc, 2)) - 1);
 
                 drvr->Vol_gross = drvr->Vbs + drvr->Vd;
 
