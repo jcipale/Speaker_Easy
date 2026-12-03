@@ -148,7 +148,7 @@ void midrange_cabinet_screen()
     cout << "    | 2) 1:1.4:2.0  - Compact cabinet space    |" << endl;
     cout << "    | 3) 1:1.6:2.6  - Maximum resonance conrol |" << endl;
     cout << "    +------------------------------------------+" << endl;
-    cout << "    SpeakEasy: :";
+    cout << "    SpeakEasy: ";
 }
 /*--------------------------------------------------------------------------------------------*/
 void cabinet_design_screen()

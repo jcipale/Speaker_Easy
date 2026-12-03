@@ -576,10 +576,10 @@ void closed_box_design(Speaker*& drvr, Cabinet*& cptr)
         /* remain intact for now, pending future work on this feature.               */
 
         if ((strcmp(fill, "Y") == 0) || (strcmp(fill, "y") == 0)) {
-            gamma = 1.0;
+            gamma = 1.2;
             //Qa = 10.0;
         } else {
-            gamma = 1.2;
+            gamma = 1.0;
             //Qa = 5.0;
         }
 
@@ -592,24 +592,24 @@ void closed_box_design(Speaker*& drvr, Cabinet*& cptr)
         switch (bdesign) {
             case 1:
 
+                Qtc = drvr->Qts * sqrt((drvr->Vas/drvr->Vbs) + 1.0);
+
+		A1 = (1/(pow(Qtc, 2))) - 1;
+
                 if (A1 >= 0) {
                     peak = 0;
                 } else {
-                    peak = 10 * log(4/(4 - pow(A1, 2)));
+                    peak = 10 * log10(4/(4 - pow(A1, 2)));
                 }
 
-                Qtc = drvr->Qts * sqrt((drvr->Vas/drvr->Vbs) + 1.0);
-
                 // Revise calculation for f3_sealed
-                //v1 = pow(Qtc, 2);
-                //v2 = pow(v1, 2);
-                //v3 = 1 - 2 * v1 + sqrt(1 + 4 * v2);
-                //drvr->f3_seal = drvr->Fs * sqrt(v1/v3);
 
                 v1 = pow(A1, 2);
                 v2 = A1 + sqrt(v1 + 4);
                 v3 = v2/2;
+				
                 drvr->f3_seal = drvr->Fs * sqrt(v3);
+
                 drvr->Vab = drvr->Vbs * gamma;
 
                 drvr->Vol_gross = drvr->Vbs + drvr->Vd;
@@ -647,15 +647,13 @@ void closed_box_design(Speaker*& drvr, Cabinet*& cptr)
                 }
 
                 // Revise calculation for f3_sealed
-                //v1 = pow(Qtc, 2);
-                //v2 = pow(v1, 2);
-                //v3 = 1 - 2 * v1 + sqrt(1 + 4 * v2);
-                //drvr->f3_seal = drvr->Fs * sqrt(v1/v3);
 
                 v1 = pow(A1, 2);
                 v2 = A1 + sqrt(v1 + 4);
                 v3 = v2/2;
+
                 drvr->f3_seal = drvr->Fs * sqrt(v3);
+
                 drvr->Vab = drvr->Vbs * gamma;
 
                 drvr->Fc = ptr->Fs * sqrt(1 + drvr->Vas/drvr->Vbs);
@@ -696,14 +694,11 @@ void closed_box_design(Speaker*& drvr, Cabinet*& cptr)
                 drvr->Vbs = drvr->Vas/(pow(v4, 2) - 1.0);
 
                 // Revise calculation for f3_sealed
-                //v1 = pow(Qtc, 2);
-                //v2 = pow(v1, 2);
-                //v3 = 1 - 2 * v1 + sqrt(1 + 4 * v2);
-                //drvr->f3_seal = drvr->Fs * sqrt(v1/v3);
 
                 v1 = pow(A1, 2);
                 v2 = A1 + sqrt(v1 + 4);
                 v3 = v2/2;
+
                 drvr->f3_seal = drvr->Fs * sqrt(v3);
 
                 drvr->Vab = drvr->Vbs * gamma;
@@ -904,10 +899,6 @@ void closed_midrange_design(Speaker*& drvr, Cabinet*& cptr, double baffle)
     if (strcmp(drvr->Build, "cone") == 0) {
         cab_type = "sealed";
 
-        temp->sw_freq = C/(2 * temp->Depth);
-
-        drvr->Fc = drvr->Fs * (sqrt((drvr->Vas/drvr->Vbs) + 1));
-
         drvr->f3_seal = drvr->Fs * sqrt(1 + 2 * pow(Qtc, 2));
 
         drvr->Vd = M_PI * pow((drvr->b_diam/2), 2) * drvr->Xmax;
@@ -1106,7 +1097,7 @@ void vented_box_design(Speaker*& drvr, Speaker*& pasv, Speaker*& pasv_cpy, Cabin
             case 4:
                 cout << "Passive Radiator design..." << endl;
 
-                // If a passive radiator hasnt been loaded into memeory,
+                // If a passive radiator hasnt been loaded into memory,
                 // prompt the user to select one of the available drivers.
                 if (pasv == NULL) {
                     read_driver(pasv, pasv_cpy, "Pass", 0, 0);
@@ -1185,7 +1176,7 @@ void vented_box_design(Speaker*& drvr, Speaker*& pasv, Speaker*& pasv_cpy, Cabin
 
     // Copy over data to cabinet structure
     strcpy(bass->Build, drvr->Build);
-    strcpy(bass->Enclosure, "Sealed");
+    strcpy(bass->Enclosure, "Vented");
     bass->cab_volume = drvr->Vbv;
     bass->gross_volume = drvr->Vol_gross;
     bass->freq_lo = drvr->Freq_Low;
@@ -1210,13 +1201,6 @@ void vented_box_design(Speaker*& drvr, Speaker*& pasv, Speaker*& pasv_cpy, Cabin
     bass->next = NULL;
 
     frequency_response_vented(drvr, plot_name);
-}
-/*--------------------------------------------------------------------------------------------*/
-void crossover_design() 
-/*--------------------------------------------------------------------------------------------*/
-{
-    system("clear");
-    cout << "Design the crossover..." << endl;
 }
 /*--------------------------------------------------------------------------------------------*/
 void graph_performance() 
@@ -1283,18 +1267,19 @@ void save_data_ptr(Speaker* drvr)
 {
     struct Speaker *ptr;
 
+    if (drvr == NULL) {
+        return;
+    }
+
+    ptr = drvr;  //Set the temporary pointer to the head of the list
+
     drvr_dba = drvr->Part_num;
 
     drvr_dba = drvr_dba + ".sdb";
 
     ofstream outfile(drvr_dba);
 
-    if (drvr == NULL) {
-        return;
-    }
-    else {
-        ptr = drvr;  //Set the temporary pointer to the head of the list
-
+    if (outfile.is_open()) {
         while (ptr != NULL) {
             outfile << ptr->Part_num << ";";
             outfile << ptr->Type << ";";
@@ -1329,367 +1314,13 @@ void save_data_ptr(Speaker* drvr)
             outfile << ptr->b_height << ";";
             outfile << ptr->depth << ";";
             ptr = ptr->next;
-            
+                
             sleep(3);
+
+            outfile.close();
         }
-    }
-}
-/*--------------------------------------------------------------------------------------------*/
-void read_bass_driver(Speaker*& drvr)
-/*--------------------------------------------------------------------------------------------*/
-/* read_speaker_data is used to write the contents of the speaker list to a file on locally or*/
-/* on the network drive.                                                                      */
-/* Input: Struct Speaker - passed by reference                                                */
-/*                         reads the complete list of driver elements.                        */
-/*--------------------------------------------------------------------------------------------*/
-{
-    struct Speaker *temp;
-    //struct Speaker *ptr;
-
-    char line[256];
-    char *token;
-    
-    string cmd_str;
-    string filesdb = "";
-
-    ifstream infile;
-    ifstream input;
-
-    drvr = NULL;
-    drvr_dba = "";
-
-    system("clear");
-
-    cout << "-------------------------------" << endl;
-    sleep(3);
-    cmd_str = "./driver.csh Woof";
-
-    cout << "Select a speaker from the list below..." << endl;
-    cout << "+-----------------------------" << endl;
-
-    system(cmd_str.c_str());
-
-    sleep(2);
-
-    cout << endl;
-    cout << "Bass Speaker... : ";
-    cin >> drvr_dba;
-
-    drvr_dba = drvr_dba + ".sdb";
-    
-    sleep(2);
-    
-    input.open(drvr_dba, ios::in);
-
-    temp = (struct Speaker *)malloc(sizeof(struct Speaker));
-
-    while (input >> line) {
-        sleep(2);
-        token = strtok(line, ";");
-        strcpy(temp->Part_num, token);
-        token = strtok(NULL, ";");
-        strcpy(temp->Type, token);
-        token = strtok(NULL, ";");
-        strcpy(temp->Build, token);
-        token = strtok(NULL, ";");
-        temp->Vas = atof(token);
-        token = strtok(NULL, ";");
-        temp->Cms = atof(token);
-        token = strtok(NULL, ";");
-        temp->Mms = atof(token);
-        token = strtok(NULL, ";");
-        temp->Bl = atof(token);
-        token = strtok(NULL, ";");
-        temp->Qts = atof(token);
-        token = strtok(NULL, ";");
-        temp->Qes = atof(token);
-        token = strtok(NULL, ";");
-        temp->Qms = atof(token);
-        token = strtok(NULL, ";");
-        temp->Sd = atof(token);
-        token = strtok(NULL, ";");
-        temp->Fs = atof(token);
-        token = strtok(NULL, ";");
-        temp->Re = atof(token);
-        token = strtok(NULL, ";");
-        temp->Rms = atof(token);
-        token = strtok(NULL, ";");
-        temp->Z_nom = atof(token);
-        token = strtok(NULL, ";");
-        temp->Le = atof(token);
-        token = strtok(NULL, ";");
-        temp->Xmax = atof(token);
-        token = strtok(NULL, ";");
-        temp->Diam = atof(token);
-        token = strtok(NULL, ";");
-        temp->Nom_Pwr = atof(token);
-        token = strtok(NULL, ";");
-        temp->Max_Pwr = atof(token);
-        token = strtok(NULL, ";");
-        temp->Freq_Low = atof(token);
-        token = strtok(NULL, ";");
-        temp->Freq_Hi = atof(token);
-        token = strtok(NULL, ";");
-        temp->Sensitivity = atof(token);
-        token = strtok(NULL, ";");
-        temp->Vbs = atof(token);
-        token = strtok(NULL, ";");
-        temp->Vbv = atof(token);
-        token = strtok(NULL, ";");
-        temp->f3_seal = atof(token);
-        token = strtok(NULL, ";");
-        temp->f3_vent = atof(token);
-        token = strtok(NULL, ";");
-        temp->v_diam = atof(token);
-        token = strtok(NULL, ";");
-        temp->p_length = atof(token);
-        token = strtok(NULL, ";");
-        temp->b_diam = atof(token);
-        token = strtok(NULL, ";");
-        temp->b_height = atof(token);
-        token = strtok(NULL, ";");
-        temp->depth = atof(token);
-        token = strtok(NULL, ";");
-        temp->next = NULL;
-    
-        sleep(2);
-        drvr = temp;
-    }
-}
-/*--------------------------------------------------------------------------------------------*/
-void read_midrange_driver(Speaker*& midr)
-/*--------------------------------------------------------------------------------------------*/
-/* read_speaker_data is used to write the contents of the speaker list to a file on locally or*/
-/* on the network drive.                                                                      */
-/* Input: Struct Speaker - passed by reference                                                */
-/*                         reads the complete list of driver elements.                        */
-/*--------------------------------------------------------------------------------------------*/
-{
-    struct Speaker *temp;
-
-    char line[256];
-    char *token;
-    
-    string cmd_str;
-    string filesdb = "";
-
-    ifstream infile;
-    ifstream input;
-
-    midr = NULL;
-    system("clear");
-    drvr_dba = "";
-
-    cout << "-------------------------------" << endl;
-    sleep(3);
-    cmd_str = "./driver.csh Midr";
-
-    cout << "Select a speaker from the list below..." << endl;
-    cout << "+-----------------------------" << endl;
-
-    system(cmd_str.c_str());
-
-    sleep(2);
-
-    cout << endl;
-    cout << "Mid-range Speaker... : ";
-    cin >> drvr_dba;
-
-    drvr_dba = drvr_dba + ".sdb";
-    
-    sleep(2);
-    
-    input.open(drvr_dba, ios::in);
-
-    temp = (struct Speaker *)malloc(sizeof(struct Speaker));
-
-    while (input >> line) {
-        token = strtok(line, ";");
-        strcpy(temp->Part_num, token);
-        token = strtok(NULL, ";");
-        strcpy(temp->Type, token);
-        token = strtok(NULL, ";");
-        strcpy(temp->Build, token);
-        token = strtok(NULL, ";");
-        temp->Vas = atof(token);
-        token = strtok(NULL, ";");
-        temp->Cms = atof(token);
-        token = strtok(NULL, ";");
-        temp->Bl = atof(token);
-        token = strtok(NULL, ";");
-        temp->Qts = atof(token);
-        token = strtok(NULL, ";");
-        temp->Qes = atof(token);
-        token = strtok(NULL, ";");
-        temp->Qms = atof(token);
-        token = strtok(NULL, ";");
-        temp->Sd = atof(token);
-        token = strtok(NULL, ";");
-        temp->Fs = atof(token);
-        token = strtok(NULL, ";");
-        temp->Re = atof(token);
-        token = strtok(NULL, ";");
-        temp->Rms = atof(token);
-        token = strtok(NULL, ";");
-        temp->Z_nom = atof(token);
-        token = strtok(NULL, ";");
-        temp->Le = atof(token);
-        token = strtok(NULL, ";");
-        temp->Xmax = atof(token);
-        token = strtok(NULL, ";");
-        temp->Diam = atof(token);
-        token = strtok(NULL, ";");
-        temp->Nom_Pwr = atof(token);
-        token = strtok(NULL, ";");
-        temp->Max_Pwr = atof(token);
-        token = strtok(NULL, ";");
-        temp->Freq_Low = atof(token);
-        token = strtok(NULL, ";");
-        temp->Freq_Hi = atof(token);
-        token = strtok(NULL, ";");
-        temp->Sensitivity = atof(token);
-        token = strtok(NULL, ";");
-        temp->Vbs = atof(token);
-        token = strtok(NULL, ";");
-        temp->Vbv = atof(token);
-        token = strtok(NULL, ";");
-        temp->f3_seal = atof(token);
-        token = strtok(NULL, ";");
-        temp->f3_vent = atof(token);
-        token = strtok(NULL, ";");
-        temp->v_diam = atof(token);
-        token = strtok(NULL, ";");
-        temp->p_length = atof(token);
-        token = strtok(NULL, ";");
-        temp->b_diam = atof(token);
-        token = strtok(NULL, ";");
-        temp->b_height = atof(token);
-        token = strtok(NULL, ";");
-        temp->depth = atof(token);
-        token = strtok(NULL, ";");
-        temp->next = NULL;
-    
-        sleep(2);
-        midr = temp;
-    }
-}
-/*--------------------------------------------------------------------------------------------*/
-void read_tweet_driver(Speaker*& tweet)
-/*--------------------------------------------------------------------------------------------*/
-/* read_speaker_data is used to write the contents of the speaker list to a file on locally or*/
-/* on the network drive.                                                                      */
-/* Input: Struct Speaker - passed by reference                                                */
-/*                         reads the complete list of driver elements.                        */
-/*--------------------------------------------------------------------------------------------*/
-{
-    struct Speaker *temp;
-
-    char line[256];
-    char *token;
-    
-    string cmd_str;
-    string filesdb = "";
-
-    ifstream infile;
-    ifstream input;
-
-    tweet = NULL;
-    drvr_dba = "";
-
-    system("clear");
-
-    cout << "-------------------------------" << endl;
-    sleep(2);
-    cmd_str = "cat *.sdb | grep Tweet";
-    cmd_str = "./driver.csh Tweet";
-
-    cout << "Select a speaker from the list below..." << endl;
-    cout << "+-----------------------------" << endl;
-
-    system(cmd_str.c_str());
-
-    sleep(2);
-
-    cout << endl;
-    cout << "Tweeter Speaker... : ";
-    cin >> drvr_dba;
-
-    drvr_dba = drvr_dba + ".sdb";
-    
-    sleep(2);
-    
-    input.open(drvr_dba, ios::in);
-
-    temp = (struct Speaker *)malloc(sizeof(struct Speaker));
-
-    while (input >> line) {
-        token = strtok(line, ";");
-        strcpy(temp->Part_num, token);
-        token = strtok(NULL, ";");
-        strcpy(temp->Type, token);
-        token = strtok(NULL, ";");
-        strcpy(temp->Build, token);
-        token = strtok(NULL, ";");
-        temp->Vas = atof(token);
-        token = strtok(NULL, ";");
-        temp->Cms = atof(token);
-        token = strtok(NULL, ";");
-        temp->Bl = atof(token);
-        token = strtok(NULL, ";");
-        temp->Qts = atof(token);
-        token = strtok(NULL, ";");
-        temp->Qes = atof(token);
-        token = strtok(NULL, ";");
-        temp->Qms = atof(token);
-        token = strtok(NULL, ";");
-        temp->Sd = atof(token);
-        token = strtok(NULL, ";");
-        temp->Fs = atof(token);
-        token = strtok(NULL, ";");
-        temp->Re = atof(token);
-        token = strtok(NULL, ";");
-        temp->Rms = atof(token);
-        token = strtok(NULL, ";");
-        temp->Z_nom = atof(token);
-        token = strtok(NULL, ";");
-        temp->Le = atof(token);
-        token = strtok(NULL, ";");
-        temp->Xmax = atof(token);
-        token = strtok(NULL, ";");
-        temp->Diam = atof(token);
-        token = strtok(NULL, ";");
-        temp->Nom_Pwr = atof(token);
-        token = strtok(NULL, ";");
-        temp->Max_Pwr = atof(token);
-        token = strtok(NULL, ";");
-        temp->Freq_Low = atof(token);
-        token = strtok(NULL, ";");
-        temp->Freq_Hi = atof(token);
-        token = strtok(NULL, ";");
-        temp->Sensitivity = atof(token);
-        token = strtok(NULL, ";");
-        temp->Vbs = atof(token);
-        token = strtok(NULL, ";");
-        temp->Vbv = atof(token);
-        token = strtok(NULL, ";");
-        temp->f3_seal = atof(token);
-        token = strtok(NULL, ";");
-        temp->f3_vent = atof(token);
-        token = strtok(NULL, ";");
-        temp->v_diam = atof(token);
-        token = strtok(NULL, ";");
-        temp->p_length = atof(token);
-        token = strtok(NULL, ";");
-        temp->b_diam = atof(token);
-        token = strtok(NULL, ";");
-        temp->b_height = atof(token);
-        token = strtok(NULL, ";");
-        temp->depth = atof(token);
-        token = strtok(NULL, ";");
-        temp->next = NULL;
-    
-        sleep(2);
-        tweet = temp;
+    } else {
+        cerr << "Unable to open file" << endl;
     }
 }
 /*--------------------------------------------------------------------------------------------*/
@@ -2236,8 +1867,11 @@ void passive_two_way(Speaker* drvr, Speaker* tweet, Filter& zobel, Filter& lowpa
     cout << " SPL         " << lowpass.Sensitivity << "      " << highpass.Sensitivity << endl;
     cout << "+----------------------------------------------------+" << endl;
 
-    // Set the value of the woofer Lpad to "0" since Lpads are only for high-frequency drivers
-    highpass.lpad = 8;
+    // Set the value of the Lpad(s) to "0" or 'center' of the L-pad for a neutral output.
+    // Note: L-pads are only for high(er)-frequency drivers such as midrange or tweeters
+
+    //highpass.lpad = 8;
+    highpass.lpad = tweet->Z_nom;
 
     /* Review design values here */
     cout << "-----------------------------------------" << endl;
@@ -2249,7 +1883,7 @@ void passive_two_way(Speaker* drvr, Speaker* tweet, Filter& zobel, Filter& lowpa
     cout << "             Filter Values               " << endl;
     cout << "-----------------------------------------" << endl;
     cout << " Low-Pass Inductance  L1  : " << lowpass.filt_l[0] << endl;
-    cout << " Low-Pass Capacitance C1  : " << lowpass.filt_c[1] << endl;
+    cout << " Low-Pass Capacitance C1  : " << lowpass.filt_c[0] << endl;
     cout << " High-Pass Inductance  L1 : " << highpass.filt_l[0] << endl;
     cout << " High-Pass Capacitance C2 : " << highpass.filt_c[0] << endl;
     cout << "-----------------------------------------" << endl;
@@ -2377,9 +2011,12 @@ void passive_three_way(Speaker* drvr, Speaker* mid, Speaker* tweet, Filter& zobe
         return;
     }
 
-    lowpass.order = 2;      // LC cross-over filters are 2-stage by default
-    bandpass.order = 4;     // LC cross-over network for band-pass is a special case
-    highpass.order = 2;     // LC cross-over filters are 2-stage by default
+    lowpass.order = 2;      // LC cross-over filters are 2nd order network by default, 
+                            // having two reactive elements
+    bandpass.order = 4;     // LC cross-over network for 4th order network,
+                            // having 4 reactive elements
+    highpass.order = 2;     // LC cross-over filters are 2nd order network by default,
+                            // having two reactive elements
 
     freq_crossover_screen();
     lowpass.xover[0] = mid->Freq_Low + (drvr->Freq_Hi - mid->Freq_Low)/2;
@@ -2468,10 +2105,11 @@ void passive_three_way(Speaker* drvr, Speaker* mid, Speaker* tweet, Filter& zobe
     cout << " SPL         " << lowpass.Sensitivity << "      " << bandpass.Sensitivity << "       " << highpass.Sensitivity << endl;
     cout << "+-------------------------------------------------------------+" << endl;
 
-    // Set the value of the tweeter Lpad to "0" since Lpads are only for low(er)-frequency drivers
+    // Set the value of the Lpad(s) to "0" or 'center' of the L-pad for a neutral output.
+    // Note: L-pads are only for high(er)-frequency drivers such as midrange or tweeters
 
-    bandpass.lpad = 8;
-    highpass.lpad = 8;
+    bandpass.lpad = mid->Z_nom;
+    highpass.lpad = tweet->Z_nom;
 
     cout << "-----------------------------------------" << endl;
     cout << "          Speaker Load - Z_nom           " << endl;
@@ -2650,8 +2288,8 @@ void subwoofer_passive(Speaker* drvr, Filter& lowpass, Filter& zobel)
             cout << "|   Freq       Capacitance      Inductance      " << endl;
             cout << "+-----------------------------------------------" << endl;
             
-            for (i = 0; i < zobel.j; i++ ) {
-                zobel.freq[i] = f_lo + (i * f_delta);
+            for (i = 0; i < (zobel.j - 1); i++ ) {
+                zobel.freq[i] = ceil(f_lo + (i * f_delta));
                 
                 zobel.filt_c[i] = 100e-6;        // Set the capcitance value to 100uF
                 zobel.filt_l[i] = solve_inductance(zobel.freq[i], zobel.filt_c[i]);

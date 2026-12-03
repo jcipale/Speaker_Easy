@@ -322,13 +322,16 @@ void vented_cabinet_initialize(Speaker* drvr, Speaker* pasv, double coeff, int b
 
     double kappa;                 // Scaling factor for Extended base Shelf designs 
                                   // - default is 2.125
+
+    double eff_dia;               // used to detemine effective 'diameter' of a slotted port
+                                  // to compute the effective port lenght
+
     double length;                // port length
     double Mttl;                  // Total mass of the passive radiator determined by the Fb value
     double Vbv;                   // non-normlaized volume
 
     int option;                   // used by switch statment
 
-    //Vbv = drvr->Vbv;
     Vbv = drvr->Vbv * 1000.00;
 
     if (bdesign == 1) {
@@ -548,7 +551,10 @@ void vented_cabinet_initialize(Speaker* drvr, Speaker* pasv, double coeff, int b
 
         length = var1 * var2;
 
-        drvr->p_length = length - (kappa * drvr->Area);
+        // Compute effective diameter of the slot opening
+        drvr->p_length = pow(((4 * drvr->Area)/M_PI), 0.5);
+
+        drvr->p_length = length - (kappa * drvr->p_length);
 
         // Compute the gross cabinet volume
         // Gross Volume DOES NOT include the value for bracing. 
@@ -562,6 +568,40 @@ void vented_cabinet_initialize(Speaker* drvr, Speaker* pasv, double coeff, int b
 
         drvr->Vol_gross = drvr->Vbv + drvr->Volume + drvr->Vd;
         
+        cout << "Specify new cabinet volume: " << endl;
+        cout << " 1) Keep default value " << Vbv << endl;
+        cout << " 2) Specify based on mulitiplier of " << 3.0 << " * Vas " << endl;
+        cout << " 3) Specify based on mulitiplier of " << 3.5 << " * Vas " << endl;
+        cout << " 4) User specified value " << endl;
+        cin >> option;
+
+        switch(option) {
+            case 1:
+                cout << "Default value is " << Vbv << endl;
+                drvr->Vbv = Vbv/1000.00;
+
+                break;
+            case 2:
+                cout << "Coefficient value is 3.0" << endl;
+                drvr->Vbv = (3.0 * drvr->Vas);
+                    
+                break;
+            case 3:
+                cout << "Coefficient value is 3.5 (deeper bass)" << endl;
+                drvr->Vbv = (3.5 * drvr->Vas);
+                    
+                break;
+            case 4:
+                cout << "Enter desired cabinet size: ";
+                cin >> drvr->Vbv;
+                drvr->Vbv = drvr->Vbv/1000.00;
+                    
+                break;
+            default:
+                cout << "Invalid selection..." << endl;
+
+                break;
+        }
     } else if (bdesign == 4) {
         cout << "Passive Radiator design" << endl;
         cout << "Recommended cabinet size is " << Vbv << " Liters. " << endl;
@@ -578,7 +618,7 @@ void vented_cabinet_initialize(Speaker* drvr, Speaker* pasv, double coeff, int b
 
             switch(option) {
                 case 1:
-                    cout << "Default value is " << Vbv << endl;
+                    cout << "Default value is " << drvr->Vbv << endl;
                     drvr->Vbv = Vbv/1000.00;
 
                     break;
@@ -605,18 +645,44 @@ void vented_cabinet_initialize(Speaker* drvr, Speaker* pasv, double coeff, int b
             }
         }
 
+	    // For a Passive Radiator design, the port diameter is the size of the passive radiator itself
+        cin >> drvr->v_diam;
+        drvr->v_diam = drvr->v_diam/1000.0;
+
+        // Since diameter is already normalized, we dont need 
+        // to repeat the process
+        drvr->w_height = drvr->v_diam;
+        drvr->w_width = drvr->v_diam;
+
+	    // The 'port area' for a Passive Radiator is the Area of the Passive Radiator driver itself
+
         // For Passive Radiator design, Fb is approx to Fs...
-        drvr->Fb = drvr->Fs;
+        // (Line commented out pending verification)
+        // drvr->Fb = drvr->Fs;
 
+        // Solve for port area opening, based on the diameter of the P/R
+        drvr->Area = M_PI * pow((drvr->v_diam/2), 2);
+
+        drvr->Fb = drvr->Fs * sqrt(drvr->Vas/drvr->Vbv);
+
+	    // the 'port length' can be effectvely viewed as Xmax, or the disance of the travel for the 
+	    // passive speaker.
+	    length = pasv->Xmax;
+
+	    // To tune the passive radiator to the Resonance Frequency (Fs == Fb), the optimum mass
+	    // (additional weights) need to be determined.
         // Solve for total mass of Passive Radiator
-        var1 = 1.42e5 * pow(pasv->Sd, 2);
-        var2 = pow((2 * M_PI * drvr->Fb), 2) * drvr->Vbv;
+        var1 = pow(2 * M_PI * drvr->Fb, 2) * pasv->Cms;
 
-        Mttl = var1/var2;
+	    // Mttl is the total mass needed to meet box size and frequnecy tuning
+        // The expressions below on LOC 681...685 are fundamental assumptions and will be 
+        // corrected/revised pending validation.
 
-        var3 = pasv->Mms;
+        Mttl = pow(10, 6)/var1;
 
-        pasv->Mas = Mttl - var3;
+        var2 = pasv->Mms;
+
+        pasv->Mas = Mttl - var2;
 
         if (pasv->Mas < 0) {
             cout << "The required mass for this design is too low. " << endl;
@@ -630,21 +696,19 @@ void vented_cabinet_initialize(Speaker* drvr, Speaker* pasv, double coeff, int b
         // For the passive radiator, the speaker 'cylinder' need to be 
         // included in the gross volume computations.
         pasv->Vd = pasv->Sd * pasv->Xmax;
-        
+        pasv->Area = pow((pasv->b_diam/2), 2) * M_PI;
+        pasv->Vd = (pasv->Area * pasv->depth)/1e9;
+        cout << "Pass Vol: " << pasv->Vd << endl;
+    
         drvr->Vd = M_PI * (pow((drvr->b_diam/2), 2) * drvr->depth);
 
         // Gross Volume DOES NOT include the value for bracing. 
         // That will be added in after the fact and will require
         // a slight recalculation of the cabinet size.
-        pasv->Area = pow((pasv->b_diam/2), 2) * M_PI;
-        pasv->Vd = (pasv->Area * pasv->depth)/1e9;
-
         cout << "Cabinet : " << drvr->Vbv << endl;
         cout << "Drv Vol : " << drvr->Vd << endl;
-        cout << "Pass Vol: " << pasv->Vd << endl;
         drvr->Vol_gross = drvr->Vbv + drvr->Vd + pasv->Vd;
         cout << "Total Volume : " << drvr->Vol_gross << endl;
-        
     }
 }
 /*--------------------------------------------------------------------------------------------*/

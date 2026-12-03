@@ -1,0 +1,11 @@
+#ignore Speaker DataBase files
+*.sdb
+
+#ignore temporary plot files
+*.plt
+
+# ignore extraneous files
+build.txt
+
+#ignore executable
+SpeakerEasy
